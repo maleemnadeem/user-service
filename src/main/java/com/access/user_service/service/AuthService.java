@@ -78,9 +78,15 @@ public class AuthService {
             pending = pendingSignupRepository.save(pending);
             log.info("Pending signup created for email={}", maskEmail(request.email()));
         } else {
+            // Update pending data on re‑signup
+            pending.setName(request.name());
+            pending.setAddress(request.address());
+            pending.setPasswordHash(passwordEncoder.encode(request.password()));
+            pending.setExpiresAt(LocalDateTime.now().plusMinutes(pendingUserDuration));
+            pendingSignupRepository.save(pending);
             log.info("Pending signup reused for email={}", maskEmail(request.email()));
         }
-        invalidateOtps(request.email(), request.email());
+        invalidateOtps(request.email(), request.mobile());
         issueOtps(request.email(), request.mobile());
 
         return pending.getId();
@@ -166,7 +172,7 @@ public class AuthService {
         );
 
         log.info("OTP issued for email={}, mobile={}, expiresAt={}",
-                maskEmail(email), maskMobile(mobile), LocalDateTime.now().plusMinutes(5));
+                maskEmail(email), maskMobile(mobile), LocalDateTime.now().plusMinutes(expireDuration));
         // Requirement: print OTPs to console.
         log.info("EMAIL OTP: {}", emailOtp);
         log.info("MOBILE OTP: {}", mobileOtp);
