@@ -117,11 +117,16 @@ class AuthServiceTest {
             when(userRepository.existsByEmailOrMobileNumber(anyString(), anyString())).thenReturn(false);
             when(pendingSignupRepository.findByEmailOrMobileNumber(anyString(), anyString()))
                     .thenReturn(Optional.of(PENDING_SIGNUP));
+            when(passwordEncoder.encode(VALID_SIGNUP.password())).thenReturn("new-hash");
 
             String signupId = authService.signup(VALID_SIGNUP);
 
             assertThat(signupId).isEqualTo("signup-uuid-123");
-            verify(pendingSignupRepository, never()).save(any(PendingSignup.class));
+            assertThat(PENDING_SIGNUP.getName()).isEqualTo(VALID_SIGNUP.name());
+            assertThat(PENDING_SIGNUP.getAddress()).isEqualTo(VALID_SIGNUP.address());
+            assertThat(PENDING_SIGNUP.getPasswordHash()).isEqualTo("new-hash");
+
+            verify(pendingSignupRepository).save(PENDING_SIGNUP);
             verify(oneTimePasswordRepository, times(2)).save(any(OneTimePassword.class));
         }
 
